@@ -2,6 +2,11 @@
 
 Ассемблер и интерпретатор стековой учебной виртуальной машины на Python 3.10+.
 Исходная программа описывается на YAML; команда занимает ровно 3 байта.
+Реализованы все пять этапов варианта 26: трансляция, машинный код,
+память/стек, `bitreverse()` и три программы для вектора длины 6.
+
+Работа находится в отдельном репозитории:
+[konfiguratsionnoe_ypravlenie_fedulova_yn][repository].
 
 ## Установка и запуск
 
@@ -9,12 +14,23 @@
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python src/main.py assemble examples/specification.yaml output/spec.bin --ir-only
+.venv\Scripts\python src/main.py demo
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 
 В Linux/macOS используйте `.venv/bin/python`. Скрипты `run.bat` и `run.sh`
 автоматически выбирают локальное окружение. Переменная `PYTHON` позволяет
 задать другой интерпретатор. Сборка не требуется.
+Для использования без инструментов проверки достаточно `requirements.txt`.
+
+```console
+run.bat demo
+run.bat assemble examples/vector_1.yaml output/vector_1.bin --test
+run.bat interpret output/vector_1.bin output/vector_1.json --start 100 --end 205
+```
+
+В Linux/macOS: `sh run.sh demo`. Все параметры доступны через
+`python src/main.py --help`, `assemble --help`, `interpret --help`, `demo --help`.
 
 ## Язык ассемблера
 
@@ -140,15 +156,68 @@ python src/main.py interpret output/bitreverse.bin output/bitreverse.json --star
 старшие биты, все единицы, произвольный шаблон, повторное обращение,
 опустошение стека и недопустимые косвенные адреса.
 
-## Функции и настройки этапа 1
+## Модули разбора и запуска
 
 | Модуль | Функции / классы | Назначение |
 | --- | --- | --- |
-| `spec` | `Operation`, `Instruction`, `Instruction.opcode` | Форматы и проверка полей A/B |
+| `spec` | `Operation`, `Instruction` | Форматы команд |
+| `spec` | `Instruction.__post_init__`, `Instruction.opcode` | Проверка A/B и код операции |
 | `assembler` | `UniqueKeyLoader.construct_mapping` | Безопасный YAML без повторных ключей |
-| `assembler` | `parse_instruction`, `parse_program`, `format_ir` | Разбор, проверка и вывод промежуточного представления |
+| `assembler` | `parse_instruction`, `parse_program`, `format_ir` | Разбор, проверка и вывод полей |
 | `files` | `check_paths`, `write_bytes` | Защита входного файла и запись результата |
-| `cli` | `assemble`, `build_parser`, `main` | Параметры, выполнение и обработка ошибок |
+| `cli` | `assemble`, `interpret` | Выполнение команд |
+| `cli` | `add_interpreter`, `build_parser`, `main` | Параметры и обработка ошибок |
 
 Код возврата: 0 при успехе, 1 при ошибке данных/файлов/исполнения, 2 при
 неверных аргументах CLI. Пути задаются относительно текущего каталога.
+
+## Вектор длины 6: этап 5
+
+```console
+python src/main.py demo
+```
+
+Эта команда ассемблирует и исполняет `examples/vector_1.yaml`, `vector_2.yaml`,
+`vector_3.yaml`. Каждая программа задает исходные данные в 100..105 и
+выполняет шесть `BITREVERSE`, записывая новый вектор в 200..205.
+Исходный вектор сохраняется. Все команды инициализации включены в YAML;
+скрытая предварительная загрузка данных в интерпретатор не используется.
+
+| Программа | Исходный вектор | Ожидаемый результат |
+| --- | --- | --- |
+| `vector_1` | 0, 1, 2, 3, 4, 5 | 0, 2147483648, 1073741824, 3221225472, 536870912, 2684354560 |
+| `vector_2` | 7, 15, 31, 63, 127, 255 | 3758096384, 4026531840, 4160749568, 4227858432, 4261412864, 4278190080 |
+| `vector_3` | 256, 257, 341, 384, 480, 511 | 8388608, 2155872256, 2860515328, 25165824, 125829120, 4286578688 |
+
+Для каждого примера генерируются бинарный файл и JSON-дамп 100..205 в
+`output/demo/`, а также общий `report.json`. Можно задать другой каталог:
+`python src/main.py demo --output-dir output/verification`.
+`demo` сверяет результаты с независимыми эталонами `examples/expected/`
+и проверяет пустой стек; несовпадение завершает команду с кодом 1.
+`demo.run_example` обрабатывает один пример, `demo.run_demo` — все три.
+
+Подробные результаты и контрольные значения: [docs/RESULTS.md](docs/RESULTS.md).
+
+## Структура и история
+
+```text
+src/main.py             CLI: assemble, interpret, demo
+src/uvm/                спецификация, YAML, кодек, память, АЛУ
+tests/                  модульные тесты и проверка CLI в отдельных процессах
+examples/               YAML-программы всех этапов
+examples/expected/      контрольные исходные и результирующие векторы
+docs/RESULTS.md          результаты и инструкции воспроизведения
+run.bat, run.sh          запуск из корня проекта
+```
+
+Методы `Machine.__init__`, `pop`, `check_address`, `load_const`, `read_mem`,
+`write_mem`, `bitreverse`, `execute`, `run`, `dump` отвечают за создание,
+стек, проверку адресов, четыре команды, диспетчеризацию, цикл и дамп.
+Константы `WORD_BITS=32`, `MEMORY_SIZE=65536` задают модель памяти;
+форматы операндов заданы в `OPERATIONS`. Все параметры CLI описаны выше.
+
+Пять этапов отражены пятью Conventional Commits. Бинарные файлы, дампы,
+окружение, кэши и временные файлы исключены через `.gitignore`.
+Чтобы просмотреть этапы: `git log --reverse --oneline`.
+
+[repository]: https://github.com/fedulovajulia70-bot/konfiguratsionnoe_ypravlenie_fedulova_yn

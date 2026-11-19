@@ -1,4 +1,4 @@
-"""Command-line interface for assembling YAML programs."""
+"""Command-line interface for assembling, executing and verifying programs."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .assembler import format_ir, parse_program
 from .codec import encode_program, format_bytes
+from .demo import run_demo
 from .errors import UvmError
 from .files import check_paths, write_bytes
 from .machine import Machine
@@ -58,6 +59,9 @@ def build_parser():
     assembler.add_argument("--ir-only", action="store_true")
     assembler.set_defaults(handler=assemble)
     add_interpreter(commands)
+    demo = commands.add_parser("demo", help="verify three six-element vectors")
+    demo.add_argument("--output-dir", type=Path, default=Path("output/demo"))
+    demo.set_defaults(handler=run_demo)
     return parser
 
 
