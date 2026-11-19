@@ -1,0 +1,10 @@
+# All four field/byte examples from pages 108-109 of the assignment.
+# This is an encoding fixture, not an executable program (stack underflow).
+- op: LOAD_CONST
+  value: 480
+- op: READ_MEM
+  offset: 590
+- op: WRITE_MEM
+  address: 519
+- op: BITREVERSE
+  address: 704

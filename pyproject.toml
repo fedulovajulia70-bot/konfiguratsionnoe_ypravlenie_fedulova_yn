@@ -1,0 +1,16 @@
+[project]
+name = "uvm-variant-26"
+version = "1.0.0"
+description = "YAML assembler and stack virtual machine, variant 26"
+requires-python = ">=3.10"
+dependencies = ["PyYAML==6.0.3"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
