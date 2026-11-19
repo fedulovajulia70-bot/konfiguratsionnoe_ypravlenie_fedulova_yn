@@ -1,5 +1,6 @@
 """Execute stack instructions using separate code and data memory."""
 
+from .alu import reverse_bits
 from .codec import decode_program
 from .errors import UvmError
 from .spec import INSTRUCTION_BYTES, MEMORY_SIZE, WORD_BITS, WORD_MAX
@@ -44,12 +45,20 @@ class Machine:
             raise UvmError(f"Value does not fit a {WORD_BITS}-bit word")
         self.memory[operand] = value
 
+    def bitreverse(self, operand):
+        """Pop a source address and store its reversed word at B."""
+        self.check_address(operand)
+        address = self.pop()
+        self.check_address(address)
+        self.memory[operand] = reverse_bits(self.memory[address])
+
     def execute(self, instruction):
         """Dispatch one decoded instruction and attach execution context."""
         handlers = {
             "LOAD_CONST": self.load_const,
             "READ_MEM": self.read_mem,
             "WRITE_MEM": self.write_mem,
+            "BITREVERSE": self.bitreverse,
         }
         try:
             if instruction.name not in handlers:
