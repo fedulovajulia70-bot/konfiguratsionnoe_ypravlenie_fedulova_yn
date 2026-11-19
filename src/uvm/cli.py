@@ -1,6 +1,7 @@
 """Command-line interface for assembling YAML programs."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from .assembler import format_ir, parse_program
 from .codec import encode_program, format_bytes
 from .errors import UvmError
 from .files import check_paths, write_bytes
+from .machine import Machine
 
 
 def assemble(args):
@@ -23,6 +25,28 @@ def assemble(args):
     print(f"Assembled instructions: {len(instructions)}")
 
 
+def interpret(args):
+    """Run binary code and save the requested inclusive memory range."""
+    check_paths(args.source, args.output)
+    machine = Machine()
+    machine.dump(args.start, args.end)
+    machine.run(Path(args.source).read_bytes())
+    dump = json.dumps(machine.dump(args.start, args.end), indent=2) + "\n"
+    write_bytes(args.output, dump.encode("utf-8"))
+    print(f"Executed instructions: {len(machine.instructions)}")
+    print(f"Memory dump: {args.output}")
+
+
+def add_interpreter(commands):
+    """Register the interpreter paths and inclusive dump range."""
+    interpreter = commands.add_parser("interpret", help="run binary code")
+    interpreter.add_argument("source", type=Path)
+    interpreter.add_argument("output", type=Path)
+    interpreter.add_argument("--start", type=int, required=True)
+    interpreter.add_argument("--end", type=int, required=True)
+    interpreter.set_defaults(handler=interpret)
+
+
 def build_parser():
     """Define the assembler command and its documented options."""
     parser = argparse.ArgumentParser(description="UVM, variant 26")
@@ -33,6 +57,7 @@ def build_parser():
     assembler.add_argument("--test", action="store_true")
     assembler.add_argument("--ir-only", action="store_true")
     assembler.set_defaults(handler=assemble)
+    add_interpreter(commands)
     return parser
 
 
