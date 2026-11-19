@@ -52,6 +52,34 @@ python -m ruff check src tests
 
 Строки Python не длиннее 79 символов. Тесты используют стандартный `unittest`.
 
+## Машинный код: этап 2
+
+```console
+python src/main.py assemble examples/specification.yaml output/spec.bin --test
+```
+
+Вывод режима `--test` (без `--ir-only`):
+
+```text
+0x33, 0xE0, 0x01
+0xE3, 0x4E, 0x02
+0x1E, 0x07, 0x02
+0x2B, 0xC0, 0x02
+Assembled instructions: 4
+```
+
+Порядок байтов little-endian. A занимает младшие 8 бит, B начинается с
+бита 8; остальные биты равны нулю. Заголовка, разделителей и HALT нет.
+Длина файла — `3 * количество команд`. Декодер отвергает неизвестные коды,
+ненулевые резервные биты и длину, не кратную трем.
+
+Файл `specification.yaml` проверяет кодирование: он не предназначен для
+исполнения, поскольку после `WRITE_MEM` стек пуст, а `BITREVERSE` снимает адрес.
+
+`codec.encode_instruction` / `encode_program` формируют машинный код;
+`decode_instruction` / `decode_program` проверяют и разбирают его;
+`format_bytes` готовит тестовый вывод.
+
 ## Функции и настройки этапа 1
 
 | Модуль | Функции / классы | Назначение |

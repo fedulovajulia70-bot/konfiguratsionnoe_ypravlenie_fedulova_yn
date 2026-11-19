@@ -5,16 +5,21 @@ import sys
 from pathlib import Path
 
 from .assembler import format_ir, parse_program
+from .codec import encode_program, format_bytes
 from .errors import UvmError
-from .files import check_paths
+from .files import check_paths, write_bytes
 
 
 def assemble(args):
-    """Read the source and show the intermediate representation."""
+    """Compile YAML to binary or show only the stage 1 representation."""
     check_paths(args.source, args.output)
     instructions = parse_program(Path(args.source).read_text("utf-8-sig"))
-    if args.test or args.ir_only:
+    if args.ir_only:
         print(format_ir(instructions))
+    else:
+        write_bytes(args.output, encode_program(instructions))
+        if args.test:
+            print(format_bytes(instructions))
     print(f"Assembled instructions: {len(instructions)}")
 
 
