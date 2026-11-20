@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / "src/main.py"
+VECTOR_INSTRUCTION_COUNT = 24
 
 
 def run_cli(*args):
@@ -83,7 +84,10 @@ class CliTests(unittest.TestCase):
                 (Path(directory) / "report.json").read_text("utf-8")
             )
             self.assertEqual(len(report), 3)
-            self.assertTrue(all(item["instructions"] == 24 for item in report))
+            self.assertTrue(all(
+                item["instructions"] == VECTOR_INSTRUCTION_COUNT
+                for item in report
+            ))
 
     def test_failed_execution_preserves_output(self):
         """Do not replace an existing dump when bytecode or execution fails."""
