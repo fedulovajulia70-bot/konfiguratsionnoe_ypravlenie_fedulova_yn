@@ -6,15 +6,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from uvm.codec import (  # noqa: E402
+from uvm.codec import (  
     decode_instruction,
     decode_program,
     encode_instruction,
     encode_program,
     format_bytes,
 )
-from uvm.errors import UvmError  # noqa: E402
-from uvm.spec import OPERATIONS, Instruction  # noqa: E402
+from uvm.errors import UvmError 
+from uvm.spec import OPERATIONS, Instruction 
 
 
 class CodecTests(unittest.TestCase):
