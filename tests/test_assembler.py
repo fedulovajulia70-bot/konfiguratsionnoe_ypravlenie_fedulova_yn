@@ -6,9 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from uvm.assembler import format_ir, parse_program  # noqa: E402
-from uvm.errors import UvmError  # noqa: E402
-from uvm.spec import OPERATIONS, Instruction  # noqa: E402
+from uvm.assembler import format_ir, parse_program  
+from uvm.errors import UvmError  
+from uvm.spec import OPERATIONS, Instruction 
 
 ROOT = Path(__file__).resolve().parents[1]
 
