@@ -6,11 +6,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from uvm.assembler import parse_program  # noqa: E402
-from uvm.codec import encode_program  # noqa: E402
-from uvm.errors import UvmError  # noqa: E402
-from uvm.machine import Machine  # noqa: E402
-from uvm.spec import MEMORY_SIZE, Instruction  # noqa: E402
+from uvm.assembler import parse_program  
+from uvm.codec import encode_program  
+from uvm.errors import UvmError  
+from uvm.machine import Machine  
+from uvm.spec import MEMORY_SIZE, Instruction  
 
 ROOT = Path(__file__).resolve().parents[1]
 
